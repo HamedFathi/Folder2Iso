@@ -9,7 +9,7 @@ import (
 )
 
 // version is overridden at release build time via -ldflags "-X main.version=X.Y.Z".
-var version = "1.0.0"
+var version = "1.0.2"
 
 func run(ctx context.Context, args []string, out io.Writer) int {
 	cwd, err := os.Getwd()

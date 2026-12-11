@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2
+
+- `--jobs 0` picks the number of parallel batch workers automatically (CPU count, at most 4).
+- Windows installer (NSIS): installs into Program Files for all users, uninstalls any previous version first, adds the tool to the system `Path` and registers Explorer right-click entries "Convert to ISO" (selected folders) and "Convert all subfolders to ISO" (inside a folder), with a new icon. Published with each GitHub release.
+- `folder2iso shell --register` / `--unregister` add or remove the right-click entries (with icon) and the user `Path` entry for the current user without the installer; the icon is embedded in the exe.
+- `shell` command behind the right-click entries: merges a multi-folder Explorer selection into one parallel run; the console closes on success and waits for Enter after an error.
+
 ## 1.0.1
 
 - Filenames no longer fail a conversion. UDF keeps `;` and every other name Windows can hold verbatim; names a namespace cannot store are sanitised, shortened and de-duplicated deterministically, printed as `WARN renamed` and listed under `renamed_entries` in JSON reports.

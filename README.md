@@ -4,7 +4,7 @@
 
 Folder2Iso is an open-source Go application for converting a single directory or a batch of neighboring directories into separate `.iso` files. Run it in a folder to create `<folder-name>.iso` for each immediate subfolder. Completed images are skipped on the next run.
 
-**Version:** 1.0.0 · **License:** [MIT](LICENSE) · **Runtime dependencies:** none beyond the operating system
+**Version:** 1.0.2 · **License:** [MIT](LICENSE) · **Runtime dependencies:** none beyond the operating system
 
 ## Contents
 
@@ -33,7 +33,8 @@ Folder2Iso is an open-source Go application for converting a single directory or
 
 ## Features
 
-- Single-folder creation and sequential or parallel batch conversion.
+- Single-folder creation and sequential or parallel batch conversion (`--jobs N`, or `--jobs 0` for auto).
+- Windows installer with Explorer right-click entries and automatic PATH setup.
 - Current-working-directory defaults, including when installed on `PATH`.
 - Native ISO 9660 level 3, Joliet and UDF 1.02 encoding; no external ISO engine, SDK, ADK or Go installation needed to run a binary.
 - Long filenames through UDF, with standard Joliet compatibility aliases.
@@ -59,7 +60,31 @@ Download the archive for your system from the [Releases page](https://github.com
 
 Binaries are not stored in the Git repository; they are built and published automatically by GitHub Actions for every version tag. Binaries are unsigned. Linux binaries are statically linked; Windows and macOS use built-in OS interfaces.
 
-### Windows
+### Windows installer (recommended)
+
+Download `folder2iso-VERSION-windows-amd64-setup.exe` (or `-arm64-setup.exe`) from the Releases page and run it. It asks for administrator rights, installs for all users into `C:\Program Files\Folder2Iso`, adds that folder to the system `Path`, and adds two Explorer right-click entries with the Folder2Iso icon. If a previous version is installed, it is uninstalled first (your earlier install folder is reused). Silent install: `setup.exe /S`.
+
+| Right-click on | Entry | Result |
+| --- | --- | --- |
+| One or more selected folders | **Convert to ISO** | One `<folder>.iso` beside each selected folder |
+| The empty area inside a folder | **Convert all subfolders to ISO** | One `<folder>.iso` per immediate subfolder |
+
+Both convert in parallel (`--jobs 0`) and skip images that already exist. A console window shows the progress line and closes by itself when everything succeeds; after an error it stays open until you press Enter. On Windows 11 the entries are under **Show more options** (Shift+F10). Uninstall from **Settings → Apps**, which removes the files, the right-click entries and the `Path` entry. The installer is unsigned, so SmartScreen may ask for confirmation.
+
+The entries run `folder2iso shell --selected "FOLDER"` and `folder2iso shell --source "FOLDER"`. Explorer starts one process per selected folder; they merge into a single run, so one console converts the whole selection.
+
+**Without the installer** (zip download): after putting `folder2iso.exe` in its permanent folder, run once:
+
+```cmd
+folder2iso shell --register
+```
+
+This adds the same two right-click entries, with the icon, and adds the exe's folder to your user `Path`, for the current user only, with no administrator rights. Open a new terminal afterwards to use `folder2iso` by name. The icon is built into the exe. Run it again if you move the exe. `folder2iso shell --unregister` removes the entries and the `Path` entry.
+
+To build the installer yourself, install [NSIS](https://nsis.sourceforge.io) and run `installer\build-installer.cmd 1.0.2`. `installer\make-icon.py` regenerates `folder2iso\folder2iso.ico`, which is embedded in the exe (needs Pillow).
+
+### Windows (manual)
+
 
 Copy the selected executable to a permanent directory, for example `C:\Tools\folder2iso`. Add that **directory**, not the executable filename, to your user `Path` environment variable. Open a new terminal, then check:
 
@@ -99,7 +124,7 @@ To make PATH persistent, add that `export` line to your shell startup file. With
 
 Replace your installed executable with the matching binary from the new archive. `folder2iso version` prints the release version; `where folder2iso` on Windows or `command -v folder2iso` on Linux/macOS identifies the executable in use.
 
-Each release includes `SHA256SUMS.txt` with hashes of the six release archives. Download it next to your archive, then:
+Each release includes `SHA256SUMS.txt` with hashes of the six release archives and the two Windows installers. Download it next to your archive, then:
 
 ```sh
 # Linux
@@ -279,7 +304,7 @@ folder2iso create --source "D:\LargeFolder" --buffer-mib 8
 
 Dry runs scan/validate and estimate sizes, printing one planned-output line per source. No ISOs/output directories are created. Existing-image policy still applies. Explicitly requested logs/reports are written; their parents must exist in dry-run mode.
 
-Jobs: 1–64, default 1. More workers can help independent fast storage but may slow one disk. Buffer: 1–256 MiB per active worker, default 4 MiB; metadata needs additional memory.
+Jobs: 1–64, default 1, or `--jobs 0` for auto (CPU count, at most 4). More workers can help independent fast storage but may slow one disk. Buffer: 1–256 MiB per active worker, default 4 MiB; metadata needs additional memory.
 
 Normally later sources continue after failure. `--fail-fast` stops scheduling new jobs; already active jobs finish. Timeout starts at job processing, default disabled. Cancellation is checked between operations; blocking disk operations can take time to return.
 
@@ -340,7 +365,7 @@ Ctrl+C cleans active temporary output normally. After a forced kill/power loss, 
 | `--exclude GLOB` | Content exclusions; repeatable |
 | `--dry-run` | Off |
 | `--verify`, `--checksum` | Off |
-| `--jobs N` | 1; multiple workers batch-only |
+| `--jobs N` | 1; 0 = auto (CPU count, at most 4); multiple workers batch-only |
 | `--buffer-mib N` | 4 |
 | `--progress auto\|line\|bar\|plain\|none` | auto; one terminal row, none when redirected |
 | `--progress-interval DURATION` | 1s, minimum 250ms |

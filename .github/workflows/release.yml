@@ -1,7 +1,7 @@
 name: Release
 
 # Push a version tag (e.g. `git tag v1.1.0 && git push origin v1.1.0`)
-# to build all six binaries and publish them as a GitHub Release.
+# to build all six binaries plus the two Windows installers and publish them as a GitHub Release.
 on:
   push:
     tags:
@@ -60,6 +60,11 @@ jobs:
             -ldflags="-s -w -X main.version=${VERSION}" \
             -o "../dist/$PKG/folder2iso${EXT}" .
           cp ../README.md ../LICENSE ../CHANGELOG.md ../COMMANDS.md "../dist/$PKG/"
+          if [ "$GOOS" = "windows" ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+            makensis -V2 -DVERSION="$VERSION" -DNUMVER="${VERSION%%-*}" -DEXE="$PWD/../dist/$PKG/folder2iso.exe" \
+              -DOUTFILE="$PWD/../dist/$PKG-setup.exe" ../installer/folder2iso.nsi
+          fi
           cd ../dist
           if [ "$GOOS" = "windows" ]; then
             zip -rq "$PKG.zip" "$PKG"

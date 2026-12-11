@@ -1,4 +1,4 @@
-# CLI reference — 1.0.0
+# CLI reference — 1.0.2
 
 All relative paths use the **current working directory**, never the executable's directory. These examples assume `folder2iso` is on PATH. In PowerShell without PATH, use `.\folder2iso.exe`; on Linux/macOS without PATH, use `./folder2iso`.
 
@@ -19,7 +19,11 @@ folder2iso verify --image "E:\Images\Vacation.iso" --sha256 "REPLACE_WITH_THE_SA
 folder2iso limits
 folder2iso version
 folder2iso help
+folder2iso shell --register
+folder2iso shell --unregister
 ```
+
+`shell --register` (Windows) adds Explorer right-click entries for the current user, pointing at this exe: **Convert to ISO** on selected folders and **Convert all subfolders to ISO** inside a folder. Both convert in parallel; the console closes on success and waits for Enter after an error. It also adds the exe's folder to the user `Path` (open a new terminal afterwards). `shell --unregister` removes the entries and the `Path` entry. The installer adds the same entries for all users.
 
 No arguments or bare `batch`: convert each immediate real subfolder of the current directory to `<folder>.iso` in that directory. Nested contents stay inside their parent's image. Batch input is alphabetical; default one worker. `--dir` remains a batch-only alias for `--source`.
 
@@ -113,7 +117,7 @@ folder2iso create --source "D:\LargeFolder" --buffer-mib 8
 
 Dry runs scan/validate and estimate sizes, printing one planned-output line per source. No ISOs/output directories are created. Existing-image policy still applies. Explicitly requested logs/reports are written; their parents must exist in dry-run mode.
 
-Jobs: 1–64, default 1. More workers can help independent fast storage but may slow one disk. Buffer: 1–256 MiB per active worker, default 4 MiB; metadata needs additional memory.
+Jobs: 1–64, default 1, or `--jobs 0` for auto (CPU count, at most 4). More workers can help independent fast storage but may slow one disk. Buffer: 1–256 MiB per active worker, default 4 MiB; metadata needs additional memory.
 
 Normally later sources continue after failure. `--fail-fast` stops scheduling new jobs; already active jobs finish. Timeout starts at job processing, default disabled. Cancellation is checked between operations; blocking disk operations can take time to return.
 
@@ -174,7 +178,7 @@ Ctrl+C cleans active temporary output normally. After a forced kill/power loss, 
 | `--exclude GLOB` | Content exclusions; repeatable |
 | `--dry-run` | Off |
 | `--verify`, `--checksum` | Off |
-| `--jobs N` | 1; multiple workers batch-only |
+| `--jobs N` | 1; 0 = auto (CPU count, at most 4); multiple workers batch-only |
 | `--buffer-mib N` | 4 |
 | `--progress auto\|line\|bar\|plain\|none` | auto; one terminal row, none when redirected |
 | `--progress-interval DURATION` | 1s, minimum 250ms |

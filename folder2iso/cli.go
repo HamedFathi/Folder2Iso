@@ -65,6 +65,7 @@ var usage = `folder2iso ` + version + `
   folder2iso verify --image FILE --sha256 HEX [--json]
   folder2iso limits
   folder2iso version
+  folder2iso shell --register | --unregister       Windows: add/remove Explorer right-click entries
 
 Defaults: working directory, one live progress line in terminals, concise summary.
 Batch skips existing same-name ISOs; rerun after fixing errors to create only missing images.
@@ -120,6 +121,8 @@ func runAt(parent context.Context, args []string, out io.Writer, currentDir stri
 			return 0
 		case "info", "verify":
 			return imageCommand(parent, args, out)
+		case "shell":
+			return shellCommand(parent, args[1:], out)
 		}
 	}
 	o := options{mode: "batch"}
@@ -149,7 +152,7 @@ func runAt(parent context.Context, args []string, out io.Writer, currentDir stri
 	fs.BoolVar(&o.dry, "dry-run", false, "scan/validate/estimate without creating images")
 	fs.BoolVar(&o.verify, "verify", false, "reread staged image and compare full SHA-256 before publishing")
 	fs.BoolVar(&o.checksum, "checksum", false, "calculate and print full image SHA-256")
-	fs.IntVar(&o.jobs, "jobs", 1, "concurrent batch jobs, 1-64; shared progress line")
+	fs.IntVar(&o.jobs, "jobs", 1, "concurrent batch jobs, 1-64, or 0 for auto (CPU count, at most 4); shared progress line")
 	fs.IntVar(&o.bufferMiB, "buffer-mib", 4, "buffer per job, 1-256 MiB")
 	fs.StringVar(&o.progress, "progress", "auto", "auto: one terminal line, none when redirected; line/bar, plain (explicit scrolling), none")
 	fs.DurationVar(&o.interval, "progress-interval", time.Second, "progress interval, minimum 250ms")
@@ -213,8 +216,11 @@ func runAt(parent context.Context, args []string, out io.Writer, currentDir stri
 	if o.format != "bridge" && o.format != "iso" {
 		return usageError(out, "--format must be bridge or iso")
 	}
+	if o.jobs == 0 && o.mode == "batch" {
+		o.jobs = min(runtime.NumCPU(), 4) // more workers than this tends to thrash a single disk
+	}
 	if o.jobs < 1 || o.jobs > 64 || o.bufferMiB < 1 || o.bufferMiB > 256 {
-		return usageError(out, "--jobs must be 1-64; --buffer-mib 1-256")
+		return usageError(out, "--jobs must be 0 (auto) or 1-64; --buffer-mib 1-256")
 	}
 	if o.interval < 250*time.Millisecond || o.timeout < 0 {
 		return usageError(out, "interval must be at least 250ms; timeout cannot be negative")

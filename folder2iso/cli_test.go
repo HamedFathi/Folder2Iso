@@ -435,12 +435,12 @@ func TestDefaultRetryOnlyCreatesMissingImages(t *testing.T) {
 func TestReleaseVersion(t *testing.T) {
 	for _, args := range [][]string{{"--version"}, {"version"}} {
 		code, out := cli(t, t.TempDir(), args...)
-		if code != 0 || strings.TrimSpace(out) != "1.0.0" {
+		if code != 0 || strings.TrimSpace(out) != "1.0.2" {
 			t.Fatalf("%v: %d %q", args, code, out)
 		}
 	}
 	code, out := cli(t, t.TempDir(), "--help")
-	if code != 0 || !strings.Contains(out, "folder2iso 1.0.0") {
+	if code != 0 || !strings.Contains(out, "folder2iso 1.0.2") {
 		t.Fatalf("help: %d %s", code, out)
 	}
 }
